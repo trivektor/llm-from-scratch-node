@@ -1,0 +1,21 @@
+{
+  "name": "llm-from-scratch-node",
+  "version": "1.0.0",
+  "description": "Node.js port of Build a Large Language Model From Scratch",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "scripts": {
+    "test": "node --test test/core.test.js",
+    "demo": "node examples/generate.js",
+    "train:tiny": "node examples/train-tiny.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "tiktoken": "^1.0.22"
+  },
+  "license": "Apache-2.0"
+}
