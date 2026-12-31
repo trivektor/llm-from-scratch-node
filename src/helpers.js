@@ -19,7 +19,24 @@ export function weightedSum(weights, vectors) {
 
   for (let i = 0; i < vectors.length; i++) {
     for (let j = 0; j < result.length; j++) {
-      result[j] += weights[i] * vectors[i][j];
+      result[j] = new BigNumber(result[j])
+        .plus(new BigNumber(weights[i]).times(vectors[i][j]))
+        .decimalPlaces(4)
+        .toNumber();
+    }
+  }
+
+  return result;
+}
+
+export function project(vector, matrix) {
+  const outputSize = matrix[0].length;
+
+  const result = Array(outputSize).fill(0);
+
+  for (let i = 0; i < vector.length; i++) {
+    for (let j = 0; j < outputSize; j++) {
+      result[j] += vector[i] * matrix[i][j];
     }
   }
 

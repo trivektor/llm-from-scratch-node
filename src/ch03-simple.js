@@ -1,5 +1,7 @@
 import BigNumber from "bignumber.js";
-import { dotProduct, softmax, weightedSum } from "./helpers.js";
+import { dotProduct, softmax, weightedSum, project } from "./helpers.js";
+import { W_QUERY, W_KEY, W_VALUE } from "./constants.js";
+import { SelfAttention } from "./attention.js";
 
 const inputs = [
   [0.43, 0.15, 0.89], // Your
@@ -12,22 +14,22 @@ const inputs = [
 
 const query = inputs[1]; // journey
 
-const scores = inputs.map((input) => dotProduct(input, query));
-const weights = softmax(scores);
+// Calculating attention scores for the second token (journey) only
+const journeyScores = inputs.map((input) => dotProduct(input, query));
+const journeyWeights = softmax(journeyScores);
 
-const contextVector = [0, 0, 0];
+const journeyContextVector = [0, 0, 0];
 
 for (let i = 0; i < inputs.length; i++) {
   for (let j = 0; j < 3; j++) {
-    contextVector[j] = new BigNumber(contextVector[j])
-      .plus(new BigNumber(inputs[i][j]).times(weights[i]))
+    journeyContextVector[j] = new BigNumber(journeyContextVector[j])
+      .plus(new BigNumber(inputs[i][j]).times(journeyWeights[i]))
       .decimalPlaces(4)
       .toNumber();
   }
 }
 
-console.log({ scores, weights, contextVector });
-
+// Calculating attention scores for all tokens
 const attentionScores = [];
 
 inputs.forEach((input1) => {
@@ -38,14 +40,24 @@ inputs.forEach((input1) => {
   );
 });
 
-console.log({ attentionScores });
-
-const attentionWeights = attentionScores.map((row) => softmax(row));
-
-console.log({ attentionWeights });
+const attentionWeights = attentionScores.map(softmax);
 
 const contextVectors = attentionWeights.map((weights) =>
   weightedSum(weights, inputs),
 );
 
-console.log({ contextVectors });
+// Teach the attention mechanism to learn which relationships are useful for predicting the next token.
+// In other words, give the LLM the ability to learn how tokens should interact with each other.
+// This is done by projecting the input tokens into a new space where the relationships are more visible.
+// Calculating the query, key and value for the "journey" token
+const journeyQuery = project(query, W_QUERY);
+const journeyKey = project(query, W_KEY);
+const journeyValue = project(query, W_VALUE);
+
+console.log({ journeyQuery, journeyKey, journeyValue });
+
+const selfAttention = new SelfAttention(W_QUERY, W_KEY, W_VALUE);
+
+const output = selfAttention.forward(inputs);
+
+console.log({ output });
