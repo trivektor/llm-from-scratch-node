@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { dotProduct, softmax, weightedSum } from "./helpers.js";
 
 const inputs = [
   [0.43, 0.15, 0.89], // Your
@@ -10,20 +11,6 @@ const inputs = [
 ];
 
 const query = inputs[1]; // journey
-
-function dotProduct(a, b) {
-  return BigNumber.sum(
-    ...a.map((value, i) => new BigNumber(value).times(b[i])),
-  ).toNumber();
-}
-
-function softmax(scores) {
-  const max = Math.max(...scores);
-  const exp = scores.map((x) => Math.exp(x - max));
-  const sum = BigNumber.sum(...exp).toNumber();
-
-  return exp.map((x) => new BigNumber(x).div(sum).toNumber());
-}
 
 const scores = inputs.map((input) => dotProduct(input, query));
 const weights = softmax(scores);
@@ -56,3 +43,9 @@ console.log({ attentionScores });
 const attentionWeights = attentionScores.map((row) => softmax(row));
 
 console.log({ attentionWeights });
+
+const contextVectors = attentionWeights.map((weights) =>
+  weightedSum(weights, inputs),
+);
+
+console.log({ contextVectors });
