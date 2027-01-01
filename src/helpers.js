@@ -36,9 +36,22 @@ export function project(vector, matrix) {
 
   for (let i = 0; i < vector.length; i++) {
     for (let j = 0; j < outputSize; j++) {
-      result[j] += vector[i] * matrix[i][j];
+      result[j] = new BigNumber(result[j])
+        .plus(new BigNumber(vector[i]).times(matrix[i][j]))
+        .decimalPlaces(4)
+        .toNumber();
     }
   }
 
   return result;
+}
+
+export function dropout(weights, probability) {
+  return weights.map((weight) => {
+    if (Math.random() < probability) {
+      return 0;
+    }
+
+    return weight / (1 - probability);
+  });
 }

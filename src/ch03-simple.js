@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 import { dotProduct, softmax, weightedSum, project } from "./helpers.js";
 import { W_QUERY, W_KEY, W_VALUE } from "./constants.js";
-import { SelfAttention } from "./attention.js";
+import { SelfAttention, CausalAttention } from "./attention.js";
 
 const inputs = [
   [0.43, 0.15, 0.89], // Your
@@ -54,10 +54,16 @@ const journeyQuery = project(query, W_QUERY);
 const journeyKey = project(query, W_KEY);
 const journeyValue = project(query, W_VALUE);
 
-console.log({ journeyQuery, journeyKey, journeyValue });
+// console.log({ journeyQuery, journeyKey, journeyValue });
 
 const selfAttention = new SelfAttention(W_QUERY, W_KEY, W_VALUE);
 
 const output = selfAttention.forward(inputs);
 
-console.log({ output });
+//console.log({ output });
+
+const causalAttention = new CausalAttention(W_QUERY, W_KEY, W_VALUE);
+
+const causalOutput = causalAttention.forward(inputs);
+
+console.log({ inputs, causalOutput });

@@ -9,18 +9,73 @@ export class SelfAttention {
   }
 
   forward(inputs) {
+    const queryLinearProjection = new Linear(this.W_query);
+    const keyLinearProjection = new Linear(this.W_key);
+    const valueLinearProjection = new Linear(this.W_value);
+
+    const queries = queryLinearProjection.forward(inputs);
+    const keys = keyLinearProjection.forward(inputs);
+    const values = valueLinearProjection.forward(inputs);
+
+    return queries.map((query, queryIndex) => {
+      const scores = keys.map((key) => dotProduct(query, key));
+      const scaledScores = scores.map((score) =>
+        new BigNumber(score).div(new BigNumber(query.length).sqrt()).toNumber(),
+      );
+
+      const maskedScores = scaledScores.map((score, keyIndex) => {
+        if (keyIndex > queryIndex) {
+          return -Infinity;
+        }
+
+        return score;
+      });
+
+      const weights = softmax(maskedScores);
+
+      const contextVector = weightedSum(weights, values);
+
+      return contextVector;
+    });
+  }
+}
+
+class Linear {
+  constructor(weights) {
+    this.weights = weights;
+  }
+
+  forward(inputs) {
+    return inputs.map((input) => project(input, this.weights));
+  }
+}
+
+export class CausalAttention extends SelfAttention {
+  forward(inputs, training = false) {
     const queries = inputs.map((input) => project(input, this.W_query));
     const keys = inputs.map((input) => project(input, this.W_key));
     const values = inputs.map((input) => project(input, this.W_value));
 
-    return queries.map((query) => {
-      const scores = keys.map((key) => dotProduct(query, key));
-      const scaled = scores.map((score) =>
-        new BigNumber(score).div(new BigNumber(query.length).sqrt()).toNumber(),
-      );
-      const weights = softmax(scaled);
+    return queries.map((query, queryIndex) => {
+      const scores = keys.map((key, keyIndex) => {
+        if (keyIndex > queryIndex) {
+          return -Infinity;
+        }
 
-      return weightedSum(weights, values);
+        return new BigNumber(dotProduct(query, key))
+          .div(new BigNumber(query.length).sqrt())
+          .toNumber();
+      });
+
+      let weights = softmax(scores);
+
+      if (!training) {
+        return (weights = dropout(weights, 0.5));
+      }
+
+      const contextVector = weightedSum(weights, values);
+
+      return contextVector;
     });
   }
 }
