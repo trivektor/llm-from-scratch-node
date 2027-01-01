@@ -1,5 +1,11 @@
 import BigNumber from "bignumber.js";
-import { dotProduct, softmax, weightedSum, project } from "./helpers.js";
+import {
+  dotProduct,
+  softmax,
+  weightedSum,
+  project,
+  dropout,
+} from "./helpers.js";
 import { W_QUERY, W_KEY, W_VALUE } from "./constants.js";
 import { SelfAttention, CausalAttention } from "./attention.js";
 
@@ -64,6 +70,10 @@ const output = selfAttention.forward(inputs);
 
 const causalAttention = new CausalAttention(W_QUERY, W_KEY, W_VALUE);
 
-const causalOutput = causalAttention.forward(inputs);
+const causalOutput = causalAttention.forward(inputs, false);
 
 console.log({ inputs, causalOutput });
+
+// const head1 = new CausalAttention(W_query_1, W_key_1, W_value_1);
+
+// const head2 = new CausalAttention(W_query_2, W_key_2, W_value_2);

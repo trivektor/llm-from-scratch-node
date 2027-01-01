@@ -1,4 +1,10 @@
-import { project, dotProduct, softmax, weightedSum } from "./helpers.js";
+import {
+  project,
+  dotProduct,
+  softmax,
+  weightedSum,
+  dropout,
+} from "./helpers.js";
 import BigNumber from "bignumber.js";
 
 export class SelfAttention {
@@ -56,6 +62,8 @@ export class CausalAttention extends SelfAttention {
     const keys = inputs.map((input) => project(input, this.W_key));
     const values = inputs.map((input) => project(input, this.W_value));
 
+    console.log({ queries, keys, values });
+
     return queries.map((query, queryIndex) => {
       const scores = keys.map((key, keyIndex) => {
         if (keyIndex > queryIndex) {
@@ -70,12 +78,26 @@ export class CausalAttention extends SelfAttention {
       let weights = softmax(scores);
 
       if (!training) {
-        return (weights = dropout(weights, 0.5));
+        weights = dropout(weights, 0.5);
       }
 
       const contextVector = weightedSum(weights, values);
 
       return contextVector;
+    });
+  }
+}
+
+export class MultiHeadAttentionWrapper {
+  constructor(heads) {
+    this.heads = heads;
+  }
+
+  forward(inputs) {
+    const outputs = this.heads.map((head) => head.forward(inputs));
+
+    return inputs.map((_, tokenIndex) => {
+      return outputs.flatMap((output) => output[tokenIndex]);
     });
   }
 }
